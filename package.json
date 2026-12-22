@@ -20,10 +20,9 @@
   "license": "MIT",
   "devDependencies": {
     "ajv": "^8.17.1",
-    "ajv-formats": "^3.0.1",
-    "n8n-workflow": "^1.0.0"
+    "ajv-formats": "^3.0.1"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.0.0"
   }
 }
