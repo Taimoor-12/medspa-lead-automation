@@ -230,12 +230,3 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 ---
 
-## 🤝 Connect
-
-Built by **Taimoor Ali** — AI Automation Engineer
-
-- GitHub: [@yourusername](https://github.com/yourusername)
-- LinkedIn: [yourprofile](https://linkedin.com/in/yourprofile)
-- Email: taimoorali202@gmail.com
-
-> *This project demonstrates production-grade AI automation engineering. Open to opportunities in LLMOps, AI Automation, and Solutions Architecture roles.*
