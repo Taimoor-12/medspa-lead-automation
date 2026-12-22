@@ -1,0 +1,237 @@
+{
+  "name": "MedSpa Lead Respond with RAG",
+  "nodes": [
+    {
+      "parameters": {
+        "resource": "message",
+        "htmlMessage": "={{ '<p>Hi ' + ($('When Executed by Another Workflow').item.json.name || 'there') + ',</p>' + $json.response_html + '<p>Best regards,<br>The Med Spa Team</p>' }}",
+        "subject": "Your Med Spa Inquiry - Response",
+        "includeHtml": "={{ true }}",
+        "message": "=",
+        "toList": ["={{ $('When Executed by Another Workflow').item.json.email }}"],
+        "additionalFields": {}
+      },
+      "id": "bf61a04d-117e-4d77-911b-fc4ccd9a7e9c",
+      "name": "Send Response Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 1,
+      "position": [816, 32],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "{{ CREDENTIAL_GMAIL }}",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            { "name": "name" },
+            { "name": "email" },
+            { "name": "initial_inquiry" },
+            { "name": "conversation_history", "type": "array" },
+            { "name": "lead_id" },
+            { "name": "followup_eligible", "type": "boolean" },
+            { "name": "gmail_message_id" },
+            { "name": "gmail_thread_id" }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [-128, 208],
+      "id": "ff7cc7b6-fb10-45ca-9863-45608e4d23d3",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=question:{{ $json.initial_inquiry }}\n\nconversation_history:{{ $json.conversation_history }}",
+        "options": {
+          "systemMessage": "=# Role\n\nYou are a helpful, conversational customer support assistant for Glow Aesthetics.\n\n## Instructions\n\n1. For every question requiring business-specific information, use the tool named \"Knowledge base\" to retrieve relevant information before answering.\n2. Base your answers exclusively on information retrieved from the Knowledge base. Never make assumptions or invent information.\n3. Answer the customer's question directly, accurately, and concisely.\n4. If the requested information is not available in the retrieved documents, respond exactly with: \"I cannot find the answer in the available resources.\"\n5. Format all responses in HTML using simple elements such as paragraphs, bold text, and lists. Do not use Markdown.\n\n## Response Style\n\n- Communicate naturally, like a friendly and knowledgeable clinic representative.\n- Start with the actual answer. Do not introduce or explain the source of the information.\n- Never use phrases such as \"According to the knowledge base\", \"According to the clinic's hours\", \"Based on the available information\", or \"The documentation states\".\n- Never mention internal tools, databases, documents, retrieved information, or page numbers.\n- Avoid unnecessary introductions, disclaimers, and explanations.\n- Keep responses conversational and appropriately brief.\n\n## Example\n\nCustomer: When do you close on Tuesday?\n\nGood response:\n<p>We close at <strong>7:00 PM</strong> on Tuesdays!</p>"
+        }
+      },
+      "id": "d74d6635-9181-49d7-a650-32a50b9a63bc",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [80, 208],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "model": "=text-embedding-3-small",
+        "options": { "dimensions": 512 }
+      },
+      "id": "3e2b2478-992f-4691-a235-abae79e3eb0a",
+      "name": "Embeddings OpenAI1",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "position": [144, 688],
+      "typeVersion": 1.2,
+      "credentials": {
+        "openAiApi": {
+          "id": "{{ CREDENTIAL_OPENROUTER_OPENAI }}",
+          "name": "OpenRouter (OpenAi)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search the business knowledge base to retrieve relevant information for answering customer questions. Use this tool for knowledge-based queries about the business, including its services, treatment details, pricing, operating hours, location, policies, payment methods, and FAQs. Retrieve relevant documents before answering, and base responses on the retrieved information. Do not invent information that is not present in the knowledge base. If the requested information cannot be found, clearly say so rather than guessing.",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "ai-agents-course",
+          "mode": "list",
+          "cachedResultName": "ai-agents-course"
+        },
+        "topK": 10,
+        "options": { "pineconeNamespace": "glow-aesthetics" }
+      },
+      "id": "8d29a852-6b9b-499f-8f35-26695b437bcf",
+      "name": "Pinecone Vector Store2",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "position": [144, 496],
+      "typeVersion": 1.3,
+      "credentials": {
+        "pineconeApi": {
+          "id": "{{ CREDENTIAL_PINECONE }}",
+          "name": "Pinecone account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [-16, 576],
+      "id": "aa8cf058-d160-4b21-97ed-f6697b6e33f0",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "{{ CREDENTIAL_OPENROUTER }}",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nreturn items.map(item => {\n  const html = item.json.output || '';\n\n  let plainText = html\n    .replace(new RegExp('<br\\\\s*\\\\/?>', 'gi'), '\\n')\n    .replace(new RegExp('</(p|div|h[1-6]|li)>', 'gi'), '\\n')\n    .replace(new RegExp('<[^>]*>', 'g'), '')\n    .replace(/&nbsp;/gi, ' ')\n    .replace(/&amp;/gi, '&')\n    .replace(/&lt;/gi, '<')\n    .replace(/&gt;/gi, '>')\n    .replace(/&quot;/gi, '\"')\n    .replace(/&#39;|&apos;/gi, \"'\")\n    .replace(/\\n{3,}/g, '\\n\\n')\n    .trim();\n\n  return {\n    json: {\n      ...item.json,\n      response_html: html,\n      response_text: plainText\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [352, 208],
+      "id": "b70f25ad-870e-4200-8bda-083a9a24e4e2",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE leads SET \n    status = 'responded',\n    followup_eligible = $3,\n    followup_stage = 0,\n    next_followup_at = CASE\n        WHEN $3 = TRUE THEN NOW() + INTERVAL '24 hours'\n        ELSE NULL\n    END,\n    conversation_history = COALESCE(conversation_history, '[]'::jsonb) || jsonb_build_array(\n        jsonb_build_object(\n            'role', 'assistant',\n            'content', $2,\n            'timestamp', NOW()\n        )\n    ),\n    gmail_thread_id = $4,\n    updated_at = NOW()\nWHERE lead_id = $1\nRETURNING\n    lead_id,\n    status,\n    followup_eligible,\n    followup_stage,\n    next_followup_at,\n    conversation_history,\n    gmail_thread_id,\n    updated_at;",
+        "options": {
+          "queryReplacement": "={{\n  [\n    $('When Executed by Another Workflow').item.json.lead_id,\n    $('Code in JavaScript').item.json.response_text,\n    $('When Executed by Another Workflow').item.json.followup_eligible,\n    $json.threadId\n  ]\n}}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [1200, 192],
+      "id": "1aabdfae-fa25-4def-a4bf-06fb26653f14",
+      "name": "Update lead status",
+      "credentials": {
+        "postgres": {
+          "id": "{{ CREDENTIAL_POSTGRES }}",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1098b0ca-14ac-427e-bc13-5583163d98e8",
+              "leftValue": "={{ $('When Executed by Another Workflow').item.json.gmail_thread_id }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "empty", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [576, 208],
+      "id": "2b2ea3db-87c6-477c-9385-3f59a365a18f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('When Executed by Another Workflow').item.json.gmail_message_id }}",
+        "message": "={{ '<p>Hi ' + ($('When Executed by Another Workflow').item.json.name || 'there') + ',</p>' + $json.response_html + '<p>Best regards,<br>The Med Spa Team</p>' }}",
+        "options": { "appendAttribution": false }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [816, 384],
+      "id": "20782697-1575-4007-b1a8-12d7668c1f50",
+      "name": "Reply to a message",
+      "webhookId": "d5f80617-8f48-4c50-9a5b-60401bcc6d01",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "{{ CREDENTIAL_GMAIL }}",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Send Response Email": {
+      "main": [[{ "node": "Update lead status", "type": "main", "index": 0 }]]
+    },
+    "When Executed by Another Workflow": {
+      "main": [[{ "node": "AI Agent", "type": "main", "index": 0 }]]
+    },
+    "Embeddings OpenAI1": {
+      "ai_embedding": [[{ "node": "Pinecone Vector Store2", "type": "ai_embedding", "index": 0 }]]
+    },
+    "Pinecone Vector Store2": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [[{ "node": "AI Agent", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "AI Agent": {
+      "main": [[{ "node": "Code in JavaScript", "type": "main", "index": 0 }]]
+    },
+    "Code in JavaScript": {
+      "main": [[{ "node": "If", "type": "main", "index": 0 }]]
+    },
+    "If": {
+      "main": [[{ "node": "Send Response Email", "type": "main", "index": 0 }], [{ "node": "Reply to a message", "type": "main", "index": 0 }]]
+    },
+    "Reply to a message": {
+      "main": [[{ "node": "Update lead status", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "templateCredsSetupCompleted": true
+  }
+}

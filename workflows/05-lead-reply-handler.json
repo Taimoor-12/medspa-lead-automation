@@ -1,0 +1,177 @@
+{
+  "name": "MedSpa lead reply",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": { "item": [{ "mode": "everyMinute" }] },
+        "simple": false,
+        "filters": { "q": "in:inbox -from:me", "readStatus": "unread" },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [0, 0],
+      "id": "ae00a043-bb9a-4f1c-b0b5-1ced8b720191",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "{{ CREDENTIAL_GMAIL }}",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d5316df2-0eea-44cd-b538-a5fe10f0e7d1",
+              "name": "sender_email",
+              "value": "={{ $json.from.value[0].address }}",
+              "type": "string"
+            },
+            {
+              "id": "84603643-d00b-417c-8cbc-688fa87363b9",
+              "name": "email_subject",
+              "value": "={{ $json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "8667e7e7-2c7c-454d-a8a9-5219d551bebd",
+              "name": "customer_message",
+              "value": "={{ $json.text.split(/\\nOn .*wrote:\\n/)[0].trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "d2597d63-ccb6-4cfc-8bed-33cc2d63fe67",
+              "name": "gmail_thread_id",
+              "value": "={{ $json.threadId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [224, 0],
+      "id": "64591758-a1da-43fc-90e5-bbe4fc274f09",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT *\nFROM leads\nWHERE LOWER(email) = LOWER($1)\n  AND gmail_thread_id = $2\n  AND escalated = FALSE\nLIMIT 1;",
+        "options": { "queryReplacement": "={{ [$json.sender_email, $json.gmail_thread_id] }}" }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [448, 0],
+      "id": "40d54094-7f1b-40f0-bd48-515fe3505598",
+      "name": "Find Matching Lead",
+      "credentials": {
+        "postgres": {
+          "id": "{{ CREDENTIAL_POSTGRES }}",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE leads\nSET\n    conversation_history = COALESCE(conversation_history, '[]'::jsonb) || jsonb_build_array(\n        jsonb_build_object(\n            'role', 'user',\n            'content', $2,\n            'timestamp', NOW()\n        )\n    ),\n    updated_at = NOW()\nWHERE lead_id = $1\nRETURNING\n    lead_id,\n    name,\n    email,\n    conversation_history,\n    gmail_thread_id,\n    status,\n    followup_eligible,\n    followup_stage,\n    next_followup_at,\n    escalated;",
+        "options": { "queryReplacement": "={{ [$json.lead_id, $('Edit Fields').item.json.customer_message] }}" }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [896, 0],
+      "id": "1c5c7492-7d1d-4c9e-a3c8-1b99044fbc8b",
+      "name": "Append Customer Reply",
+      "credentials": {
+        "postgres": {
+          "id": "{{ CREDENTIAL_POSTGRES }}",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "qiHJh4436MVJ8g09",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/qiHJh4436MVJ8g09",
+          "cachedResultName": "Classify MedSpa Lead Inquiry"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_id": "={{ $json.lead_id }}",
+            "inquiry": "={{ $('Edit Fields').item.json.customer_message }}",
+            "conversation_history": "={{ $json.conversation_history }}",
+            "gmail_message_id": "={{ $('Gmail Trigger').item.json.id }}",
+            "gmail_thread_id": "={{ $('Gmail Trigger').item.json.threadId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            { "id": "lead_id", "displayName": "lead_id", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "string", "removed": false },
+            { "id": "inquiry", "displayName": "inquiry", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "string", "removed": false },
+            { "id": "conversation_history", "displayName": "conversation_history", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "array", "removed": false },
+            { "id": "gmail_message_id", "displayName": "gmail_message_id", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "string", "removed": false },
+            { "id": "gmail_thread_id", "displayName": "gmail_thread_id", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "string", "removed": false }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [1120, 0],
+      "id": "8502586b-7b87-4200-950d-103141b8f726",
+      "name": "Call 'Classify MedSpa Lead Inquiry'"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 3 },
+          "conditions": [
+            { "id": "9cb70ea7-095c-4f37-9693-9eb058877cd3", "leftValue": "={{ $json.escalated }}", "rightValue": false, "operator": { "type": "boolean", "operation": "equals" } }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [672, 0],
+      "id": "1a3f2492-1a7a-45b6-873a-a36d121f6967",
+      "name": "Only keep if it isn't escalated to a human"
+    }
+  ],
+  "connections": {
+    "Gmail Trigger": {
+      "main": [[{ "node": "Edit Fields", "type": "main", "index": 0 }]]
+    },
+    "Edit Fields": {
+      "main": [[{ "node": "Find Matching Lead", "type": "main", "index": 0 }]]
+    },
+    "Find Matching Lead": {
+      "main": [[{ "node": "Only keep if it isn't escalated to a human", "type": "main", "index": 0 }]]
+    },
+    "Append Customer Reply": {
+      "main": [[{ "node": "Call 'Classify MedSpa Lead Inquiry'", "type": "main", "index": 0 }]]
+    },
+    "Only keep if it isn't escalated to a human": {
+      "main": [[{ "node": "Append Customer Reply", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

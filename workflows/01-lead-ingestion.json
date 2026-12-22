@@ -1,0 +1,228 @@
+{
+  "name": "MedSpa lead ingestion",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [0, -16],
+      "id": "9851a3b4-6549-4f43-be24-cb3784688eb7",
+      "name": "Webhook",
+      "webhookId": "5c91f549-c7f2-4214-a9f9-ac425c5aae55"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $credentials.groqApiKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"meta-llama/llama-prompt-guard-2-86m\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify($json.body).toJsonString() }}\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [224, -16],
+      "id": "74bf0e36-2369-424d-9945-2bb5f8d93864",
+      "name": "Prompt Guard",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "{{ CREDENTIAL_GROQ_API }}",
+          "name": "Groq API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ad8cb4ab-7a56-4dcd-8aad-a83e7cc6ef0c",
+              "leftValue": "={{ $json.choices[0].message.content.toNumber() }}",
+              "rightValue": 0.5,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [432, -16],
+      "id": "5313895b-884c-41fb-ad0f-10b3fa8c8457",
+      "name": "Filter out prompt injection attempt"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "69abfd8a-77d9-4142-929d-53e454045f94",
+              "name": "email",
+              "value": "={{ $('Webhook').first().json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "b06dad5a-9517-498f-a57d-60d55a94d52f",
+              "name": "original_message",
+              "value": "={{ $('Webhook').first().json.body.message }}",
+              "type": "string"
+            },
+            {
+              "id": "c52594db-a1c0-47b8-87eb-61bfec11adb6",
+              "name": "name",
+              "value": "={{ $('Webhook').first().json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "eea17d15-c547-446d-9d2c-eb7bdb6d73d1",
+              "name": "phone",
+              "value": "={{ $('Webhook').first().json.body.phone }}",
+              "type": "string"
+            },
+            {
+              "id": "3ba0370d-f58a-4b24-8b8f-d25c4ec07a1c",
+              "name": "conversation_history",
+              "value": "={{ [{ role: 'user', content: $('Webhook').first().json.body.message, timestamp: $now.toISO() }] }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [656, -16],
+      "id": "f36641bb-c66d-4ffa-891a-6000e93bd618",
+      "name": "Normalize Payload"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO leads (email, phone, name, initial_inquiry, conversation_history, followup_stage, escalated, status)\nVALUES ($1, $2, $3, $4, $5::jsonb, 0, false, 'active')\nRETURNING lead_id;",
+        "options": {
+          "queryReplacement": "={{ $json.email }},{{ $json.phone }},{{ $json.name }},{{ $json.original_message }},{{ $json.conversation_history }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [880, -16],
+      "id": "43d0d35e-3fdb-4edf-9acc-53cb54f37948",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "{{ CREDENTIAL_POSTGRES_LEAD_DB }}",
+          "name": "MedSpa Lead DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "qiHJh4436MVJ8g09",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/qiHJh4436MVJ8g09",
+          "cachedResultName": "Classify MedSpa Lead Inquiry"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_id": "={{ $json.lead_id }}",
+            "inquiry": "={{ $('Normalize Payload').first().json.original_message }}",
+            "conversation_history": "={{ $('Normalize Payload').first().json.conversation_history }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "inquiry",
+              "displayName": "inquiry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "conversation_history",
+              "displayName": "conversation_history",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [1104, -16],
+      "id": "f51efbb7-5095-4678-9581-7f88493659aa",
+      "name": "Call 'Classify MedSpa Lead Inquiry'"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Prompt Guard", "type": "main", "index": 0 }]]
+    },
+    "Prompt Guard": {
+      "main": [[{ "node": "Filter out prompt injection attempt", "type": "main", "index": 0 }]]
+    },
+    "Filter out prompt injection attempt": {
+      "main": [[{ "node": "Normalize Payload", "type": "main", "index": 0 }]]
+    },
+    "Normalize Payload": {
+      "main": [[{ "node": "Execute a SQL query", "type": "main", "index": 0 }]]
+    },
+    "Execute a SQL query": {
+      "main": [[{ "node": "Call 'Classify MedSpa Lead Inquiry'", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

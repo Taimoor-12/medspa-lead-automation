@@ -1,0 +1,311 @@
+{
+  "name": "Escalate MedSpa Lead to Human",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            { "name": "lead_id" },
+            { "name": "email" },
+            { "name": "name" },
+            { "name": "phone" },
+            { "name": "inquiry" },
+            { "name": "conversation_history", "type": "any" },
+            { "name": "escalation_category", "type": "any" }
+          ]
+        }
+      },
+      "id": "7456094d-ad7a-4ac3-bd31-b82cb09c07e7",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [-176, 128]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE leads SET escalated = true, followup_stage = 3, status = 'escalated', updated_at = NOW() WHERE lead_id = $1",
+        "options": { "queryReplacement": "={{ $('When Executed by Another Workflow').item.json.lead_id }}" }
+      },
+      "id": "93a4126e-a916-4d18-8105-da3d1e9aa183",
+      "name": "Mark Lead as Escalated",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [944, 128],
+      "credentials": {
+        "postgres": {
+          "id": "{{ CREDENTIAL_POSTGRES_LEAD_DB }}",
+          "name": "MedSpa Lead DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0BM1MLF7U5",
+          "mode": "list",
+          "cachedResultName": "customer-support"
+        },
+        "text": "={{\n  `🚨 *CUSTOMER FOLLOW-UP REQUIRED*\n\n*Customer Details*\nName: ${$('When Executed by Another Workflow').first().json.name || 'Not provided'}\nEmail: ${$('When Executed by Another Workflow').first().json.email || 'Not provided'}\nPhone: ${$('When Executed by Another Workflow').first().json.phone || 'Not provided'}\n\n*Customer's Inquiry*\n${$('When Executed by Another Workflow').first().json.inquiry || 'Not provided'}\n\n*Action Required*\n${$json.action_required || 'Please review the customer inquiry.'}`\n}}",
+        "otherOptions": { "includeLinkToWorkflow": false }
+      },
+      "id": "edc70ee3-3bd6-4bb8-9f30-3effaf6f4e7f",
+      "name": "Notify #customer-support",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [496, 128],
+      "webhookId": "3fd53841-6aa1-49e0-9260-8157b9dc5b5a",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "{{ CREDENTIAL_SLACK }}",
+          "name": "Slack account MedSpa"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('When Executed by Another Workflow').item.json.email }}",
+        "subject": "We've received your inquiry - Med Spa Team",
+        "message": "={{\n  '<p>Hi ' + ($json.name || 'there') + ',</p><p>Thank you for reaching out to us! We have received your inquiry and it requires personal attention from our team. One of our team members will review your message and contact you within 24 hours.</p><p><strong>Your original message:</strong></p><blockquote>' + ($json.inquiry || 'No inquiry provided').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;') + '</blockquote><p>Best regards,<br>The Glow Aesthetics Team</p>'\n}}",
+        "options": { "appendAttribution": false, "senderName": "Med Spa Team" }
+      },
+      "id": "00706c6b-c8c9-4834-a4b0-d175a5bfd39b",
+      "name": "Send Escalation Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [720, 128],
+      "webhookId": "4be213c8-0e72-406e-8433-8ba4b0a7240c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "{{ CREDENTIAL_GMAIL }}",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 3 },
+                "conditions": [
+                  { "leftValue": "={{ $json.escalation_category.choice }}", "rightValue": "appointment_request", "operator": { "type": "string", "operation": "equals" }, "id": "dedf7e17-edbe-4af2-82e7-5e39b48785a7" }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "appointment_request"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 3 },
+                "conditions": [
+                  { "id": "7335b10c-a028-4a05-8e3d-c9f1032a7613", "leftValue": "={{ $json.escalation_category.choice }}", "rightValue": "medical_concern", "operator": { "type": "string", "operation": "equals" } }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "medical_concern"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 3 },
+                "conditions": [
+                  { "id": "f73a6f4f-9a46-4644-ad8d-21107e531c7e", "leftValue": "={{ $json.escalation_category.choice }}", "rightValue": "complaint", "operator": { "type": "string", "operation": "equals" } }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "complaint"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 3 },
+                "conditions": [
+                  { "id": "760eff71-7017-426b-80cc-cd175b49ea51", "leftValue": "={{ $json.escalation_category.choice }}", "rightValue": "refund_request", "operator": { "type": "string", "operation": "equals" } }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "refund_request"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 3 },
+                "conditions": [
+                  { "id": "372881fe-d179-4ebc-84bd-0a21f7739551", "leftValue": "{{ $json.escalation_category.choice }}", "rightValue": "human_requested", "operator": { "type": "string", "operation": "equals" } }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "human_requested"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 3 },
+                "conditions": [
+                  { "id": "059b9e8b-b95d-42b2-8577-0434bcc69724", "leftValue": "={{ $json.escalation_category.choice }}", "rightValue": "other", "operator": { "type": "string", "operation": "equals" } }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "other"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [48, 64],
+      "id": "5d5d5000-164d-47d7-a504-8f2a2baedfcf",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "0543e19e-2fdf-45d2-af2c-7bc3ddbe2f38", "name": "action_required", "value": "Please contact the customer to arrange an appointment.", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [272, -352],
+      "id": "ff1be0de-0ec9-4389-9db7-2790584a36fe",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "0543e19e-2fdf-45d2-af2c-7bc3ddbe2f38", "name": "action_required", "value": "Please have a qualified team member review the customer's medical concern and follow up.", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [272, -160],
+      "id": "0d95934a-9e67-447c-9087-1c7afe950f58",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "0543e19e-2fdf-45d2-af2c-7bc3ddbe2f38", "name": "action_required", "value": "Please review the customer's complaint and contact them to resolve the issue.", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [272, 32],
+      "id": "f148677a-7c4f-46d0-affc-bca64b3173a6",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "0543e19e-2fdf-45d2-af2c-7bc3ddbe2f38", "name": "action_required", "value": "Please review the customer's refund request and follow up.", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [272, 224],
+      "id": "05865154-3026-40d9-a463-eb122dbefcf0",
+      "name": "Edit Fields3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "0543e19e-2fdf-45d2-af2c-7bc3ddbe2f38", "name": "action_required", "value": "Please contact the customer personally, as they requested human assistance.", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [272, 416],
+      "id": "73d4562a-d07f-4988-9aab-e4406d473c9c",
+      "name": "Edit Fields4"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "0543e19e-2fdf-45d2-af2c-7bc3ddbe2f38", "name": "action_required", "value": "Please review the customer's inquiry and determine the appropriate next steps.", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [272, 608],
+      "id": "12ee96be-cecc-49e8-994b-89afb4bb9cdd",
+      "name": "Edit Fields5"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [[{ "node": "Switch", "type": "main", "index": 0 }]]
+    },
+    "Mark Lead as Escalated": {
+      "main": [[]]
+    },
+    "Notify #customer-support": {
+      "main": [[{ "node": "Send Escalation Email", "type": "main", "index": 0 }]]
+    },
+    "Send Escalation Email": {
+      "main": [[{ "node": "Mark Lead as Escalated", "type": "main", "index": 0 }]]
+    },
+    "Switch": {
+      "main": [
+        [{ "node": "Edit Fields", "type": "main", "index": 0 }],
+        [{ "node": "Edit Fields1", "type": "main", "index": 0 }],
+        [{ "node": "Edit Fields2", "type": "main", "index": 0 }],
+        [{ "node": "Edit Fields3", "type": "main", "index": 0 }],
+        [{ "node": "Edit Fields4", "type": "main", "index": 0 }],
+        [{ "node": "Edit Fields5", "type": "main", "index": 0 }]
+      ]
+    },
+    "Edit Fields": {
+      "main": [[{ "node": "Notify #customer-support", "type": "main", "index": 0 }]]
+    },
+    "Edit Fields1": {
+      "main": [[{ "node": "Notify #customer-support", "type": "main", "index": 0 }]]
+    },
+    "Edit Fields2": {
+      "main": [[{ "node": "Notify #customer-support", "type": "main", "index": 0 }]]
+    },
+    "Edit Fields3": {
+      "main": [[{ "node": "Notify #customer-support", "type": "main", "index": 0 }]]
+    },
+    "Edit Fields4": {
+      "main": [[{ "node": "Notify #customer-support", "type": "main", "index": 0 }]]
+    },
+    "Edit Fields5": {
+      "main": [[{ "node": "Notify #customer-support", "type": "main", "index": 0 }]]
+    }
+  ],
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "templateCredsSetupCompleted": true
+  }
+}

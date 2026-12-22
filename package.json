@@ -1,0 +1,29 @@
+{
+  "name": "medspa-lead-automation",
+  "version": "1.0.0",
+  "description": "AI-powered lead automation for MedSpa (Glow Aesthetics) — 7 modular n8n workflows",
+  "private": true,
+  "scripts": {
+    "validate": "node scripts/validate-workflows.js",
+    "validate:watch": "nodemon scripts/validate-workflows.js"
+  },
+  "keywords": [
+    "n8n",
+    "automation",
+    "ai",
+    "rag",
+    "llm",
+    "medspa",
+    "lead-management"
+  ],
+  "author": "Taimoor Ali <taimoorali202@gmail.com>",
+  "license": "MIT",
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "n8n-workflow": "^1.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

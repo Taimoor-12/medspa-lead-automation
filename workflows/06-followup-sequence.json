@@ -1,0 +1,252 @@
+{
+  "name": "MedSpa Lead Follow-up Sequence",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "hours" }] } },
+      "id": "d18ed05d-8bdd-4e99-8513-9a13b117737d",
+      "name": "Every Hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [-368, -176]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM leads WHERE followup_eligible = true AND escalated = false AND followup_stage < 3 AND next_followup_at <= NOW() ORDER BY next_followup_at ASC",
+        "options": {}
+      },
+      "id": "16453954-4e34-4c38-93f9-3dcdaac31e2a",
+      "name": "Query Stale Leads",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [-80, -176],
+      "credentials": {
+        "postgres": {
+          "id": "{{ CREDENTIAL_POSTGRES_LEAD_DB }}",
+          "name": "MedSpa Lead DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE leads SET followup_stage = 1, next_followup_at = NOW() + INTERVAL '48 hours', updated_at = NOW() WHERE lead_id = $1",
+        "options": { "queryReplacement": "={{ [$('Query Stale Leads').item.json.lead_id] }}" }
+      },
+      "id": "8663280c-efdd-4473-b7a2-18bc740f8ceb",
+      "name": "Update to Stage 1",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [1504, -368],
+      "credentials": {
+        "postgres": {
+          "id": "{{ CREDENTIAL_POSTGRES }}",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE leads SET followup_stage = 3, followup_eligible = false, updated_at = NOW() WHERE lead_id = $1",
+        "options": { "queryReplacement": "={{ [$('Query Stale Leads').item.json.lead_id] }}" }
+      },
+      "id": "cd08579e-9a8f-4d80-bb43-a13f044b63a4",
+      "name": "Stop Follow-up (Stage 3)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [1504, 16],
+      "credentials": {
+        "postgres": {
+          "id": "{{ CREDENTIAL_POSTGRES }}",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE leads SET followup_stage = 2, next_followup_at = NOW() + INTERVAL '48 hours', updated_at = NOW() WHERE lead_id = $1",
+        "options": { "queryReplacement": "={{ [$('Query Stale Leads').item.json.lead_id] }}" }
+      },
+      "id": "66069e0c-c5b2-415e-b3ee-d343a8c77f41",
+      "name": "Update to Stage 2",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [1504, -176],
+      "credentials": {
+        "postgres": {
+          "id": "{{ CREDENTIAL_POSTGRES }}",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "e78204ff-da22-42c5-9754-8f0f3db41be6",
+      "name": "Limit 1 (Done)",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [608, -368]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 3 },
+          "conditions": [
+            { "id": "edfd31ff-05a2-4a22-bd70-6aed8c64b4e7", "leftValue": "={{ $json.followup_stage }}", "rightValue": 0, "operator": { "type": "number", "operation": "equals" } }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [608, -176],
+      "id": "9f625575-118c-4e78-bf09-3bce88c9c297",
+      "name": "Check Follow-Up Stage"
+    },
+    {
+      "parameters": { "amount": 3 },
+      "id": "eb8b4b23-b473-4a1e-8b6a-81e40f5591fd",
+      "name": "Wait 3s (Rate Limit)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1728, -80],
+      "webhookId": "6ad8c774-e49f-4299-80c0-8e2d5156144d"
+    },
+    {
+      "parameters": { "options": { "reset": false } },
+      "id": "1ad8259f-390b-46de-9823-0d04eb908a60",
+      "name": "Split In Batches (1)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [384, -176]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 3 },
+          "conditions": [
+            { "id": "1f965411-795f-40e5-8041-f160f9850930", "leftValue": "={{ $('Query Stale Leads').item.json.followup_stage }}", "rightValue": 1, "operator": { "type": "number", "operation": "equals" } }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [832, -80],
+      "id": "de2d44e5-9d37-4eae-9e75-fcc70459b6c8",
+      "name": "Check Follow-up Stage 1 or 2"
+    },
+    {
+      "parameters": {
+        "resource": "thread",
+        "operation": "get",
+        "threadId": "={{ $('Query Stale Leads').item.json.gmail_thread_id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [1056, -368],
+      "id": "f7bf1fde-ce29-4a18-aa7a-4104c8f9cb4c",
+      "name": "Get a thread",
+      "webhookId": "293d41c6-e5a7-4241-8a22-b79f1412d38d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "{{ CREDENTIAL_GMAIL }}",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $json.messages[$json.messages.length - 1].id }}",
+        "message": "={{ '<div style=\"font-family: Arial, sans-serif; font-size: 14px; line-height: 1.5;\">' + '<p>Hi ' + ( $('Query Stale Leads').item.json.name || 'there') + ',</p>' + '<p>Just checking in on your inquiry about our med spa services. We\\'re happy to answer any questions you may have or help you explore your treatment options.</p>' + '<p>Best regards,<br>The Med Spa Team</p>' + '</div>' }}",
+        "options": { "appendAttribution": false }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [1280, -368],
+      "id": "5ab79809-b712-4446-ac38-1d60a93bf280",
+      "name": "Send Follow-up 1 (24h)",
+      "webhookId": "50e9f03e-4b86-4fb5-a912-b039984207ef",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "{{ CREDENTIAL_GMAIL }}",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $json.messages[$json.messages.length - 1].id }}",
+        "message": "={{ '<p>Hi ' + ($('Query Stale Leads').item.json.name || \"there\") + ',</p><p>Wanted to follow up one more time on your inquiry. If you\\'re still interested, we\\'d love to chat. If not, no worries — we won\\'t reach out again.</p><p>Best regards,<br>The Med Spa Team</p>' }}",
+        "options": { "appendAttribution": false }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [1280, -176],
+      "id": "27af3ab5-8208-4c63-8cf8-420d11066c6d",
+      "name": "Send Follow-up 2 (48h)",
+      "webhookId": "50e9f03e-4b86-4fb5-a912-b039984207ef",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "{{ CREDENTIAL_GMAIL }}",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "thread",
+        "operation": "get",
+        "threadId": "={{ $('Query Stale Leads').item.json.gmail_thread_id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [1056, -176],
+      "id": "213071e6-db40-43ea-8dfe-687fbc3042a5",
+      "name": "Get a thread1",
+      "webhookId": "293d41c6-e5a7-4241-8a22-b79f1412d38d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "{{ CREDENTIAL_GMAIL }}",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every Hour": { "main": [[{ "node": "Query Stale Leads", "type": "main", "index": 0 }]] },
+    "Query Stale Leads": { "main": [[{ "node": "Split In Batches (1)", "type": "main", "index": 0 }]] },
+    "Update to Stage 1": { "main": [[{ "node": "Wait 3s (Rate Limit)", "type": "main", "index": 0 }]] },
+    "Update to Stage 2": { "main": [[{ "node": "Wait 3s (Rate Limit)", "type": "main", "index": 0 }]] },
+    "Stop Follow-up (Stage 3)": { "main": [[{ "node": "Wait 3s (Rate Limit)", "type": "main", "index": 0 }]] },
+    "Check Follow-Up Stage": { "main": [[{ "node": "Get a thread", "type": "main", "index": 0 }], [{ "node": "Check Follow-up Stage 1 or 2", "type": "main", "index": 0 }]] },
+    "Wait 3s (Rate Limit)": { "main": [[{ "node": "Split In Batches (1)", "type": "main", "index": 0 }]] },
+    "Split In Batches (1)": { "main": [[{ "node": "Limit 1 (Done)", "type": "main", "index": 0 }], [{ "node": "Check Follow-Up Stage", "type": "main", "index": 0 }]] },
+    "Check Follow-up Stage 1 or 2": { "main": [[{ "node": "Get a thread1", "type": "main", "index": 0 }], [{ "node": "Stop Follow-up (Stage 3)", "type": "main", "index": 0 }]] },
+    "Get a thread": { "main": [[{ "node": "Send Follow-up 1 (24h)", "type": "main", "index": 0 }]] },
+    "Send Follow-up 1 (24h)": { "main": [[{ "node": "Update to Stage 1", "type": "main", "index": 0 }]] },
+    "Send Follow-up 2 (48h)": { "main": [[{ "node": "Update to Stage 2", "type": "main", "index": 0 }]] },
+    "Get a thread1": { "main": [[{ "node": "Send Follow-up 2 (48h)", "type": "main", "index": 0 }]] }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [
+    { "id": "group-1", "name": "Fetch Leads Needing Follow-up", "nodeNames": ["Query Stale Leads"], "description": "Query Postgres for leads with followup_stage < 3 and next_followup_at <= now" }
+  ],
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "templateCredsSetupCompleted": true
+  }
+}
