@@ -211,19 +211,6 @@ GitHub Actions runs this on every push (see `.github/workflows/validate.yml`).
 
 ---
 
-## 📈 Portfolio Talking Points
-
-When discussing this project in interviews:
-
-1. **"I built a modular n8n system with 7 composable workflows"** — not a monolith; each workflow is a reusable function with typed I/O
-2. **"Used Jev for structured LLM classification instead of prompt-engineered JSON"** — eliminates parsing errors, enables confidence scoring
-3. **"Designed for production Day 2: idempotency, rate limits, injection guard, escalation context"** — not just a prototype
-4. **"RAG with strict anti-hallucination guardrails + conversation memory"** — real-world LLM deployment patterns
-5. **"Incremental knowledge sync with SHA256 dedup + vector cleanup"** — data engineering rigor
-6. **"Multi-model routing: right model for right job (cost/latency/quality)"** — LLM ops maturity
-
----
-
 ## 📄 License
 
 MIT License — see [LICENSE](LICENSE) for details.
