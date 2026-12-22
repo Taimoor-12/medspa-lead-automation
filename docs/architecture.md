@@ -8,34 +8,94 @@ This document describes the technical architecture of a production-grade AI-powe
 
 ## 1. High-Level Data Flow
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                         LEAD PROCESSING PIPELINE                             │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                              │
-│  EXTERNAL SOURCES                    INTERNAL PROCESSING                    │
-│  ┌─────────────┐    ┌──────────────┐  ┌─────────────┐  ┌───────────────┐   │
-│  │  Website    │───▶│  01 Ingestion│─▶│  02 Classify │──┬─▶│  03 RAG Resp  │   │
-│  │  Form/API   │    │  (Webhook)   │  │  (Jev LLM)  │  │  │  (Pinecone +  │   │
-│  └─────────────┘    └──────────────┘  └─────────────┘  │  │   Nemotron)   │   │
-│                                                       │  └───────┬────────┘   │
-│  ┌─────────────┐    ┌──────────────┐                   │          │          │
-│  │  Customer   │───▶│  05 Reply    │───────────────────┘          │          │
-│  │  Email      │    │  Handler     │                             │          │
-│  └─────────────┘    └──────────────┘                             │          │
-│                                                                   │          │
-│                    ┌──────────────┐                               │          │
-│                    │  06 Follow-up│◀─── Resets on reply ──────────┘          │
-│                    │  (Hourly)    │                                              │
-│                    └──────────────┘                                              │
-│                                                                   ┌────────┴────────┐   │
-│                    ┌──────────────┐                               │ 04 Escalate   │   │
-│                    │  07 Knowledge│                               │  (Slack +     │   │
-│                    │  Ingestion   │────── Pinecone ──────────────▶│   Email +     │   │
-│                    │  (Drive)     │        (medspa-leads)      │   DB flag)    │   │
-│                    └──────────────┘                               └───────────────┘   │
-│                                                                              │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph EXTERNAL["🔵 External Sources"]
+        WEB["Website Form/API"]
+        EMAIL["Customer Email Reply"]
+    end
+
+    subgraph INGESTION["🟢 Ingestion Layer"]
+        WF01["01 Lead Ingestion\n(Webhook + Prompt Guard)"]
+        WF05["05 Reply Handler\n(Gmail Trigger)"]
+    end
+
+    subgraph BRAIN["🟡 Classification Brain"]
+        WF02["02 Classify Lead Inquiry\n(Jev LLM → Structured Output)"]
+    end
+
+    subgraph AUTOMATED["🟢 Automated Response"]
+        WF03["03 Respond with RAG\n(Pinecone + Nemotron + Gmail)"]
+    end
+
+    subgraph ESCALATION["🔴 Human Escalation"]
+        WF04["04 Escalate to Human\n(Slack + Email + DB Flag)"]
+    end
+
+    subgraph NURTURE["🟣 Follow-up Nurture"]
+        WF06["06 Follow-up Sequence\n(Hourly Cron + Gmail Thread)"]
+    end
+
+    subgraph KNOWLEDGE["🔵 Knowledge Base Sync"]
+        WF07["07 Knowledge Ingestion\n(Drive → Pinecone)"]
+    end
+
+    subgraph STORES["💾 Data Stores"]
+        PG[("PostgreSQL\nleads table")]
+        PC[("Pinecone\nmedspa-leads namespace")]
+        SLACK["Slack\n#customer-support"]
+    end
+
+    %% Main flow
+    WEB --> WF01
+    EMAIL --> WF05
+    WF01 --> WF02
+    WF05 --> WF02
+
+    %% Classification branching
+    WF02 -->|needs_human=false| WF03
+    WF02 -->|needs_human=true| WF04
+
+    %% Automated response
+    WF03 --> PG
+    WF03 --> PC
+    WF03 -->|email| EMAIL
+
+    %% Escalation
+    WF04 --> PG
+    WF04 --> SLACK
+    WF04 -->|ack email| EMAIL
+
+    %% Follow-up
+    WF06 --> PG
+    WF06 -->|thread reply| EMAIL
+    WF05 -.->|resets followup_stage| WF06
+
+    %% Knowledge base
+    WF07 --> PC
+    WF07 -.->|metadata| PG
+
+    %% Pinecone shared
+    PC -.->|RAG queries| WF03
+
+    %% Styling
+    classDef ext fill:#e3f2fd,stroke:#1976d2,color:#0d47a1
+    classDef ing fill:#e8f5e9,stroke:#388e3c,color:#1b5e20
+    classDef brain fill:#fff3e0,stroke:#f57c00,color:#e65100
+    classDef auto fill:#e8f5e9,stroke:#388e3c,color:#1b5e20
+    classDef esc fill:#fce4ec,stroke:#c2185b,color:#880e4f
+    classDef nur fill:#f3e5f5,stroke:#7b1fa2,color:#4a148c
+    classDef know fill:#e3f2fd,stroke:#1976d2,color:#0d47a1
+    classDef store fill:#f5f5f5,stroke:#757575,color:#424242
+
+    class WEB,EMAIL ext
+    class WF01,WF05 ing
+    class WF02 brain
+    class WF03 auto
+    class WF04 esc
+    class WF06 nur
+    class WF07 know
+    class PG,PC,SLACK store
 ```
 
 ---
@@ -113,47 +173,58 @@ interface EscalationInput {
 
 ### Lead Lifecycle (Postgres `leads` table)
 
-```
-                    ┌─────────────────────┐
-                    │     CREATED         │  (ingestion: status='active',
-                    │  followup_stage=0   │   followup_eligible=?, escalated=false)
-                    └──────────┬──────────┘
-                               │
-              ┌────────────────┼────────────────┐
-              ▼                ▼                ▼
-       ┌──────────┐    ┌──────────────┐  ┌────────────┐
-       │  RAG     │    │  ESCALATED   │  │  NO ACTION │
-       │ RESPONSE │    │ (human)      │  │ (invalid)  │
-       └────┬─────┘    └──────┬───────┘  └────────────┘
-            │                 │
-            ▼                 │
-    ┌───────────────┐         │
-    │ status='re-   │         │
-    │ sponded'      │         │
-    │ followup_     │         │
-    │ eligible=?    │         │
-    │ stage=0       │         │
-    └───────┬───────┘         │
-            │                 │
-            ▼                 ▼
-    ┌───────────────┐  ┌──────────────┐
-    │ FOLLOW-UP     │  │  HUMAN       │
-    │ STATE MACHINE │  │  HANDLING    │
-    └───────┬───────┘  └──────┬───────┘
-            │                 │
-    ┌───────┼───────┐         │
-    ▼       ▼       ▼         ▼
-┌─────┐ ┌─────┐ ┌─────┐ ┌──────────┐
-│ S0  │ │ S1  │ │ S2  │ │ S3 (END) │
-│(new)│ │(24h)│ │(48h)│ │(stop)    │
-└─────┘ └─────┘ └─────┘ └──────────┘
-    │       │       │
-    └───────┴───────┘
-            │
-      ┌─────┴─────┐
-      │  REPLY    │◀─── 05 Reply Handler detects inbound email
-      │  RECEIVED │     → resets followup_stage=0, followup_eligible=?
-      └───────────┘
+```mermaid
+stateDiagram-v2
+    [*] --> CREATED: Ingestion (01)
+    note right of CREATED
+        status='active'
+        followup_stage=0
+        escalated=false
+    end note
+
+    CREATED --> RAG_RESPONSE: needs_human=false
+    CREATED --> ESCALATED: needs_human=true
+    CREATED --> NO_ACTION: invalid payload
+
+    RAG_RESPONSE --> RESPONDED: Email sent
+    note right of RESPONDED
+        status='responded'
+        followup_stage=0
+        followup_eligible=?
+    end note
+
+    RESPONDED --> FOLLOWUP_S0: if followup_eligible
+
+    state "Follow-up State Machine" as FSM {
+        FOLLOWUP_S0 --> FOLLOWUP_S1: 24h cron → send email
+        FOLLOWUP_S1 --> FOLLOWUP_S2: 48h cron → send email
+        FOLLOWUP_S2 --> FOLLOWUP_S3: 48h cron → stop
+        FOLLOWUP_S3 --> [*]: followup_eligible=false
+    }
+
+    FOLLOWUP_S0: New lead, awaiting 1st follow-up
+    FOLLOWUP_S1: 24h sent, awaiting 2nd
+    FOLLOWUP_S2: 48h sent, final
+    FOLLOWUP_S3: Stopped (no more emails)
+
+    ESCALATED --> HUMAN_HANDLING: Slack + Email + DB flag
+
+    %% Reply handler resets follow-up
+    FOLLOWUP_S0 --> FOLLOWUP_S0: Reply received → reset stage=0
+    FOLLOWUP_S1 --> FOLLOWUP_S0: Reply received → reset stage=0
+    FOLLOWUP_S2 --> FOLLOWUP_S0: Reply received → reset stage=0
+
+    classDef start fill:#e3f2fd,stroke:#1976d2
+    classDef response fill:#e8f5e9,stroke:#388e3c
+    classDef escalation fill:#fce4ec,stroke:#c2185b
+    classDef followup fill:#f3e5f5,stroke:#7b1fa2
+    classDef end fill:#f5f5f5,stroke:#757575
+
+    class CREATED start
+    class RAG_RESPONSE,RESPONDED response
+    class ESCALATED,HUMAN_HANDLING escalation
+    class FOLLOWUP_S0,FOLLOWUP_S1,FOLLOWUP_S2,FOLLOWUP_S3 followup
+    class NO_ACTION end
 ```
 
 **Follow-up Stages:**

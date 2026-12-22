@@ -23,19 +23,59 @@ This repository contains **7 modular n8n workflows** that form a complete AI-pow
 - Need: **Accurate, contextual responses** for FAQs + **Human handoff** for bookings/complaints/medical concerns
 
 ### Solution Architecture
-```
-┌─────────────┐    ┌──────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│  Webhook/   │───▶│  Classify    │───▶│  RAG Response    │    │  Human          │
-│  Email      │    │  (Jev LLM)   │    │  (Nemotron +     │    │  Escalation     │
-│  Ingestion  │    │  Structured  │    │   Pinecone)      │    │  (Slack +       │
-└─────────────┘    │  Output)     │    └──────────────────┘    │   Email + DB)   │
-                   └──────┬───────┘              ▲               └────────┬────────┘
-                          │                      │                    ▲
-                   ┌──────▼───────┐    ┌─────────┴─────────┐    ┌──────┴──────┐
-                   │ Follow-up    │    │ Knowledge Base  │    │ Inbound     │
-                   │ Sequence     │    │ Sync (Drive→    │    │ Reply       │
-                   │ (Hourly Cron)│    │  Pinecone)      │    │ Handler     │
-                   └──────────────┘    └─────────────────┘    └─────────────┘
+
+```mermaid
+flowchart LR
+    subgraph EXTERNAL["🔵 External Sources"]
+        WEB["Website Form/API"]
+        EMAIL_IN["Customer Email Reply"]
+    end
+
+    subgraph INGESTION["🟢 Ingestion"]
+        WF01["01 Lead Ingestion"]
+        WF05["05 Reply Handler"]
+    end
+
+    subgraph BRAIN["🟡 Classification"]
+        WF02["02 Classify (Jev LLM)"]
+    end
+
+    subgraph PATHS["🔀 Processing Paths"]
+        WF03["03 RAG Response"]
+        WF04["04 Human Escalation"]
+    end
+
+    subgraph NURTURE["🟣 Follow-up"]
+        WF06["06 Follow-up Sequence"]
+    end
+
+    subgraph KNOWLEDGE["🔵 Knowledge Base"]
+        WF07["07 Knowledge Ingestion"]
+    end
+
+    subgraph STORES["💾 Stores"]
+        PG[("PostgreSQL")]
+        PC[("Pinecone")]
+        SLACK["Slack"]
+    end
+
+    WEB --> WF01
+    EMAIL_IN --> WF05
+    WF01 --> WF02
+    WF05 --> WF02
+
+    WF02 -->|AI handles| WF03
+    WF02 -->|needs human| WF04
+
+    WF03 --> PG
+    WF03 --> PC
+    WF04 --> PG
+    WF04 --> SLACK
+    WF06 --> PG
+    WF07 --> PC
+
+    PC -.->|RAG queries| WF03
+    WF05 -.->|resets| WF06
 ```
 
 ---
