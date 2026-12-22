@@ -61,7 +61,7 @@
       "credentials": {
         "slackOAuth2Api": {
           "id": "{{ CREDENTIAL_SLACK }}",
-          "name": "Slack account MedSpa"
+          "name": "Slack account"
         }
       }
     },
@@ -69,7 +69,7 @@
       "parameters": {
         "sendTo": "={{ $('When Executed by Another Workflow').item.json.email }}",
         "subject": "We've received your inquiry - Med Spa Team",
-        "message": "={{\n  '<p>Hi ' + ($json.name || 'there') + ',</p><p>Thank you for reaching out to us! We have received your inquiry and it requires personal attention from our team. One of our team members will review your message and contact you within 24 hours.</p><p><strong>Your original message:</strong></p><blockquote>' + ($json.inquiry || 'No inquiry provided').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;') + '</blockquote><p>Best regards,<br>The Glow Aesthetics Team</p>'\n}}",
+        "message": "={{\n  '<p>Hi ' + ($json.name || 'there') + ',</p><p>Thank you for reaching out to us! We have received your inquiry and it requires personal attention from our team. One of our team members will review your message and contact you within 24 hours.</p><p><strong>Your original message:</strong></p><blockquote>' + ($json.inquiry || 'No inquiry provided').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;') + '</blockquote><p>Best regards,<br>The Med Spa Team</p>'\n}}",
         "options": { "appendAttribution": false, "senderName": "Med Spa Team" }
       },
       "id": "00706c6b-c8c9-4834-a4b0-d175a5bfd39b",

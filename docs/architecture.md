@@ -2,7 +2,7 @@
 
 ## System Context
 
-This document describes the technical architecture of a production-grade AI-powered lead management system for a medical aesthetics clinic (Glow Aesthetics). The system is built as **7 modular n8n workflows** that communicate via `executeWorkflow` calls, forming a composable pipeline.
+This document describes the technical architecture of a production-grade AI-powered lead management system for a medical aesthetics clinic (the Med Spa). The system is built as **7 modular n8n workflows** that communicate via `executeWorkflow` calls, forming a composable pipeline.
 
 ---
 
@@ -32,7 +32,7 @@ This document describes the technical architecture of a production-grade AI-powe
 │                    ┌──────────────┐                               │ 04 Escalate   │   │
 │                    │  07 Knowledge│                               │  (Slack +     │   │
 │                    │  Ingestion   │────── Pinecone ──────────────▶│   Email +     │   │
-│                    │  (Drive)     │        (glow-aesthetics)      │   DB flag)    │   │
+│                    │  (Drive)     │        (medspa-leads)      │   DB flag)    │   │
 │                    └──────────────┘                               └───────────────┘   │
 │                                                                              │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -248,9 +248,9 @@ Loop back to SplitInBatches
 ### Configuration Strategy
 | Environment | Approach |
 |-------------|----------|
-| **Development** | Separate n8n instance, test DB, Pinecone `dev-glow-aesthetics` namespace |
-| **Staging** | Separate n8n instance, staging DB, Pinecone `staging-glow-aesthetics` |
-| **Production** | Main n8n instance, prod DB, Pinecone `glow-aesthetics` |
+| **Development** | Separate n8n instance, test DB, Pinecone `dev-medspa-leads` namespace |
+| **Staging** | Separate n8n instance, staging DB, Pinecone `staging-medspa-leads` |
+| **Production** | Main n8n instance, prod DB, Pinecone `medspa-leads` |
 
 ### Environment Variables (per n8n instance)
 ```bash
@@ -262,7 +262,7 @@ POSTGRES_PASSWORD=...
 
 # Pinecone
 PINECONE_INDEX=ai-agents-course
-PINECONE_NAMESPACE=glow-aesthetics  # or dev-/staging-
+PINECONE_NAMESPACE=medspa-leads  # or dev-/staging-
 PINECONE_API_KEY=...
 
 # OpenRouter
@@ -331,7 +331,7 @@ OPENROUTER_API_KEY=...
 |----------|------------|-----------------|
 | **Orchestration** | n8n | Self-hosted / Cloud |
 | **Database** | PostgreSQL | 14+ (jsonb, gen_random_uuid) |
-| **Vector Store** | Pinecone | Serverless, namespace `glow-aesthetics` |
+| **Vector Store** | Pinecone | Serverless, namespace `medspa-leads` |
 | **LLM Gateway** | OpenRouter | Unified API for multiple models |
 | **Classification Model** | Jev (typesafe/jev-1.14) | Structured output: noul, choice |
 | **Generation Model** | Nemotron 3.5 Ultra | Via OpenRouter, free tier |

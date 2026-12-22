@@ -9,7 +9,7 @@
 [![Slack API](https://img.shields.io/badge/Slack-API-4A154B?logo=slack)](https://api.slack.com)
 [![Google Drive](https://img.shields.io/badge/Google_Drive-API-4285F4?logo=googledrive)](https://developers.google.com/drive)
 
-> **Production-grade n8n automation** for a medical spa (Glow Aesthetics) that handles the complete lead lifecycle: **ingestion → classification → automated RAG response OR human escalation → follow-up nurture → knowledge base sync**. Built with modular workflows, structured LLM outputs, idempotent data pipelines, and operational best practices.
+> **Production-grade n8n automation** for a medical spa that handles the complete lead lifecycle: **ingestion → classification → automated RAG response OR human escalation → follow-up nurture → knowledge base sync**. Built with modular workflows, structured LLM outputs, idempotent data pipelines, and operational best practices.
 
 ---
 
@@ -86,7 +86,7 @@ medspa-lead-automation/
 ### Prerequisites
 - **n8n** (self-hosted via Docker/Kubernetes or [n8n Cloud](https://n8n.cloud))
 - **PostgreSQL** database (for `leads` table)
-- **Pinecone** index (namespace: `glow-aesthetics`)
+- **Pinecone** index (namespace: `medspa-leads`)
 - **API Credentials** (see [Credentials Guide](docs/credentials-guide.md))
 
 ### 1. Database Setup
@@ -127,7 +127,7 @@ Create the following credential types in n8n (see [Credentials Guide](docs/crede
 | Pinecone API | `Pinecone account` | Vector store (RAG + knowledge sync) |
 | Pinecone API Key (Header Auth) | `Pinecone API Key` | Direct vector deletion |
 | Gmail OAuth2 | `Gmail account` | Send/reply emails |
-| Slack OAuth2 | `Slack account MedSpa` | #customer-support notifications |
+| Slack OAuth2 | `Slack account` | #customer-support notifications |
 | Google Drive OAuth2 | `Google Drive account` | Knowledge base folder watch |
 | Google Sheets OAuth2 | `Google Sheets account` | Record manager (hash tracking) |
 | HTTP Header Auth (Groq) | `Groq API` | Prompt Guard injection detection |

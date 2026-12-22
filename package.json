@@ -1,7 +1,7 @@
 {
   "name": "medspa-lead-automation",
   "version": "1.0.0",
-  "description": "AI-powered lead automation for MedSpa (Glow Aesthetics) — 7 modular n8n workflows",
+  "description": "AI-powered lead automation for MedSpa — 7 modular n8n workflows",
   "private": true,
   "scripts": {
     "validate": "node scripts/validate-workflows.js",

@@ -15,7 +15,7 @@ Complete setup instructions for all 11 credential types used in the MedSpa Lead 
 | 5 | `Pinecone account` | Pinecone API | 03, 07 | Vector store (RAG queries, knowledge upsert) |
 | 6 | `Pinecone API Key` | HTTP Header Auth | 07 | Direct vector deletion (Pinecone REST API) |
 | 7 | `Gmail account` | Gmail OAuth2 | 03, 04, 05, 06 | Email send/reply, thread fetch, trigger polling |
-| 8 | `Slack account MedSpa` | Slack OAuth2 | 04 | #customer-support notifications |
+| 8 | `Slack account` | Slack OAuth2 | 04 | #customer-support notifications |
 | 9 | `Google Drive account` | Google Drive OAuth2 | 07 | Folder watch, file listing, download |
 | 10 | `Google Sheets account` | Google Sheets OAuth2 | 07 | Record manager (hash tracking) |
 | 11 | `Groq API` | HTTP Header Auth | 01 | Prompt Guard (Llama Prompt Guard 2) |
@@ -141,7 +141,7 @@ CREATE INDEX idx_leads_email_thread ON leads (email, gmail_thread_id);
 | Setting | Value |
 |---------|-------|
 | Index Name | `ai-agents-course` (or your index) |
-| Namespace | `glow-aesthetics` |
+| Namespace | `medspa-leads` |
 | Dimension | 512 |
 | Metric | `cosine` |
 | Pod Type | Serverless (recommended) |
@@ -235,7 +235,7 @@ https://www.googleapis.com/auth/gmail.modify
 
 ---
 
-## 7. Slack OAuth2 (`Slack account MedSpa`)
+## 7. Slack OAuth2 (`Slack account`)
 
 ### n8n Credential Type: **Slack OAuth2 API**
 
@@ -262,7 +262,7 @@ groups:read
 
 ### n8n Setup
 1. **Credentials → New Credential → Slack OAuth2 API**
-2. Name: `Slack account MedSpa`
+2. Name: `Slack account`
 3. Client ID & Secret from Slack App → **Connect** → **Save**
 
 ---
@@ -284,7 +284,7 @@ https://www.googleapis.com/auth/drive.file
 4. Same redirect URI as Gmail
 
 ### Folder Setup
-1. Create folder in Google Drive: `Glow Aesthetics Knowledge Base`
+1. Create folder in Google Drive: `the Med Spa Knowledge Base`
 2. Get Folder ID: Open folder → URL `https://drive.google.com/drive/folders/13BZooCgAuI_4d_bR27iW53c1vO7AZrwe`
 3. Update workflow 07:
    - `Search files and folders` → `folderId`
@@ -308,7 +308,7 @@ https://www.googleapis.com/auth/spreadsheets
 ```
 
 ### Spreadsheet Setup
-1. Create Google Sheet: `Record Manager - Glow Aesthetics`
+1. Create Google Sheet: `Record Manager - the Med Spa`
 2. **Sheet1** (default) with headers:
    | A | B | C |
    |---|---|---|
@@ -369,7 +369,7 @@ OPENROUTER_API_KEY=sk-or-...
 # Pinecone
 PINECONE_API_KEY=pcsk-...
 PINECONE_INDEX=ai-agents-course
-PINECONE_NAMESPACE=glow-aesthetics
+PINECONE_NAMESPACE=medspa-leads
 PINECONE_HOST=https://ai-agents-course-xxx.svc.xxx.pinecone.io
 
 # Google (OAuth - use n8n credential UI instead)

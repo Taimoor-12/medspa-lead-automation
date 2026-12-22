@@ -148,7 +148,7 @@ Automated customer response. Embeds inquiry, queries Pinecone knowledge base, us
 | AI Agent | `@n8n/n8n-nodes-langchain.agent` | LangChain agent with tools |
 | OpenRouter Chat Model | `@n8n/n8n-nodes-langchain.lmChatOpenRouter` | Nemotron 3.5 Ultra (free) |
 | Embeddings OpenAI1 | `@n8n/n8n-nodes-langchain.embeddingsOpenAi` | text-embedding-3-small (512d) |
-| Pinecone Vector Store2 | `@n8n/n8n-nodes-langchain.vectorStorePinecone` | Retrieval tool (namespace: glow-aesthetics) |
+| Pinecone Vector Store2 | `@n8n/n8n-nodes-langchain.vectorStorePinecone` | Retrieval tool (namespace: medspa-leads) |
 | Code in JavaScript | `n8n-nodes-base.code` | HTML → plain text conversion |
 | If | `if` | Check if `gmail_thread_id` empty (new email vs reply) |
 | Send Response Email | `gmail` | New email (if no thread) |
@@ -165,7 +165,7 @@ Automated customer response. Embeds inquiry, queries Pinecone knowledge base, us
 
 ### Pinecone Configuration
 - **Index**: `ai-agents-course`
-- **Namespace**: `glow-aesthetics`
+- **Namespace**: `medspa-leads`
 - **Top-K**: 10
 - **Embedding**: text-embedding-3-small (512 dimensions)
 
@@ -386,7 +386,7 @@ Automated, incremental Google Drive → Pinecone sync. Watches folder for new/up
 | Prepare Pages (via Default Data Loader) | `@n8n/n8n-nodes-langchain.documentDefaultDataLoader` | Load docs with metadata (file_id, file_name, business_id) |
 | Recursive Character Text Splitter | `@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter` | Chunk: 100 char overlap |
 | Embeddings OpenAI | `@n8n/n8n-nodes-langchain.embeddingsOpenAi` | text-embedding-3-small (512d) |
-| Pinecone Vector Store | `@n8n/n8n-nodes-langchain.vectorStorePinecone` | Upsert chunks (namespace: glow-aesthetics) |
+| Pinecone Vector Store | `@n8n/n8n-nodes-langchain.vectorStorePinecone` | Upsert chunks (namespace: medspa-leads) |
 | Delete existing document vectors | `httpRequest` (Pinecone API) | DELETE vectors by `file_id` filter (for updates) |
 | Add to Record Manger | `googleSheets` (appendOrUpdate) | Record `id`, `file_name`, `hash_id` |
 
@@ -418,7 +418,7 @@ FOR each file in Drive folder:
 {
   "file_id": "drive-file-id",
   "file_name": "document.pdf",
-  "business_id": "glow_aesthetics",
+  "business_id": "medspa_leads",
   "pageNumber": 1,
   "chunkIndex": 0
 }
@@ -434,7 +434,7 @@ FOR each file in Drive folder:
 ### Testing
 1. Add new PDF to watched Drive folder
 2. Wait for trigger (1 min) or manually execute
-3. Verify: Vectors in Pinecone `glow-aesthetics` namespace with `file_id` metadata
+3. Verify: Vectors in Pinecone `medspa-leads` namespace with `file_id` metadata
 4. Update file → verify old vectors deleted, new ones inserted
 5. Unchanged file → verify skipped (check Sheets hash unchanged)
 

@@ -11,7 +11,7 @@
           "cachedResultName": "ai-agents-course"
         },
         "embeddingBatchSize": 50,
-        "options": { "pineconeNamespace": "=glow-aesthetics" }
+        "options": { "pineconeNamespace": "=medspa-leads" }
       },
       "id": "f91bb742-e526-4add-9b92-79b60f3cea18",
       "name": "Pinecone Vector Store",
@@ -50,7 +50,7 @@
             "metadataValues": [
               { "name": "file_id", "value": "={{ $('Loop Over Items').item.json.id }}" },
               { "name": "file_name", "value": "={{ $('Loop Over Items').item.json.name }}" },
-              { "name": "business_id", "value": "glow_aesthetics" }
+              { "name": "business_id", "value": "medspa_leads" }
             ]
           }
         }
@@ -86,7 +86,7 @@
             "__rl": true,
             "value": "13BZooCgAuI_4d_bR27iW53c1vO7AZrwe",
             "mode": "list",
-            "cachedResultName": "glow-aesthetics",
+            "cachedResultName": "medspa-leads",
             "cachedResultUrl": "https://drive.google.com/drive/folders/13BZooCgAuI_4d_bR27iW53c1vO7AZrwe"
           }
         },
@@ -137,7 +137,7 @@
           "__rl": true,
           "value": "14WvT_zYMrnGJLVPCZBreyioxeu-nBTjAZwpG2h2zq0U",
           "mode": "list",
-          "cachedResultName": "record-manager-glow-aesthetics",
+          "cachedResultName": "record-manager-medspa-leads",
           "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14WvT_zYMrnGJLVPCZBreyioxeu-nBTjAZwpG2h2zq0U/edit?usp=drivesdk"
         },
         "sheetName": {
@@ -233,7 +233,7 @@
           "__rl": true,
           "value": "14WvT_zYMrnGJLVPCZBreyioxeu-nBTjAZwpG2h2zq0U",
           "mode": "list",
-          "cachedResultName": "record-manager-glow-aesthetics",
+          "cachedResultName": "record-manager-medspa-leads",
           "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14WvT_zYMrnGJLVPCZBreyioxeu-nBTjAZwpG2h2zq0U/edit?usp=drivesdk"
         },
         "sheetName": {
@@ -290,7 +290,7 @@
           "__rl": true,
           "value": "13BZooCgAuI_4d_bR27iW53c1vO7AZrwe",
           "mode": "list",
-          "cachedResultName": "glow-aesthetics",
+          "cachedResultName": "medspa-leads",
           "cachedResultUrl": "https://drive.google.com/drive/folders/13BZooCgAuI_4d_bR27iW53c1vO7AZrwe"
         },
         "event": "fileCreated",
@@ -316,7 +316,7 @@
           "__rl": true,
           "value": "13BZooCgAuI_4d_bR27iW53c1vO7AZrwe",
           "mode": "list",
-          "cachedResultName": "glow-aesthetics",
+          "cachedResultName": "medspa-leads",
           "cachedResultUrl": "https://drive.google.com/drive/folders/13BZooCgAuI_4d_bR27iW53c1vO7AZrwe"
         },
         "event": "fileUpdated",
@@ -374,7 +374,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"namespace\": \"glow-aesthetics\",\n  \"filter\": {\n    \"file_id\": {\n      \"$eq\": \"{{ $json.id }}\"\n    }\n  }\n}",
+        "jsonBody": "={\n  \"namespace\": \"medspa-leads\",\n  \"filter\": {\n    \"file_id\": {\n      \"$eq\": \"{{ $json.id }}\"\n    }\n  }\n}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
