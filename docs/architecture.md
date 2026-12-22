@@ -214,11 +214,11 @@ stateDiagram-v2
     FOLLOWUP_S1 --> FOLLOWUP_S0: Reply received → reset stage=0
     FOLLOWUP_S2 --> FOLLOWUP_S0: Reply received → reset stage=0
 
-    classDef start fill:#e3f2fd,stroke:#1976d2
-    classDef response fill:#e8f5e9,stroke:#388e3c
-    classDef escalation fill:#fce4ec,stroke:#c2185b
-    classDef followup fill:#f3e5f5,stroke:#7b1fa2
-    classDef end fill:#f5f5f5,stroke:#757575
+    classDef start fill:#1976d2,stroke:#1565c0,color:#ffffff
+    classDef response fill:#388e3c,stroke:#2e7d32,color:#ffffff
+    classDef escalation fill:#c2185b,stroke:#ad1457,color:#ffffff
+    classDef followup fill:#7b1fa2,stroke:#6a1b9a,color:#ffffff
+    classDef end fill:#757575,stroke:#616161,color:#ffffff
 
     class CREATED start
     class RAG_RESPONSE,RESPONDED response
