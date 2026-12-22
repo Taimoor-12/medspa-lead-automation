@@ -297,7 +297,7 @@
     "Edit Fields5": {
       "main": [[{ "node": "Notify #customer-support", "type": "main", "index": 0 }]]
     }
-  ],
+  },
   "settings": {
     "executionOrder": "v1",
     "availableInMCP": true,
