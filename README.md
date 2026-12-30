@@ -126,7 +126,7 @@ medspa-lead-automation/
 ### Prerequisites
 - **n8n** (self-hosted via Docker/Kubernetes or [n8n Cloud](https://n8n.cloud))
 - **PostgreSQL** database (for `leads` table)
-- **Pinecone** index (namespace: `medspa-leads`)
+- **Pinecone** index (namespace: `glow-aesthetics`)
 - **API Credentials** (see [Credentials Guide](docs/credentials-guide.md))
 
 ### 1. Database Setup

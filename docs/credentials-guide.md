@@ -141,7 +141,7 @@ CREATE INDEX idx_leads_email_thread ON leads (email, gmail_thread_id);
 | Setting | Value |
 |---------|-------|
 | Index Name | `ai-agents-course` (or your index) |
-| Namespace | `medspa-leads` |
+| Namespace | `glow-aesthetics` |
 | Dimension | 512 |
 | Metric | `cosine` |
 | Pod Type | Serverless (recommended) |
@@ -369,7 +369,7 @@ OPENROUTER_API_KEY=sk-or-...
 # Pinecone
 PINECONE_API_KEY=pcsk-...
 PINECONE_INDEX=ai-agents-course
-PINECONE_NAMESPACE=medspa-leads
+PINECONE_NAMESPACE=glow-aesthetics
 PINECONE_HOST=https://ai-agents-course-xxx.svc.xxx.pinecone.io
 
 # Google (OAuth - use n8n credential UI instead)

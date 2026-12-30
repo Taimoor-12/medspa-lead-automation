@@ -42,7 +42,7 @@ flowchart LR
 
     subgraph STORES["💾 Data Stores"]
         PG[("PostgreSQL\nleads table")]
-        PC[("Pinecone\nmedspa-leads namespace")]
+        PC[("Pinecone\nglow-aesthetics namespace")]
         SLACK["Slack\n#customer-support"]
     end
 
@@ -319,9 +319,9 @@ Loop back to SplitInBatches
 ### Configuration Strategy
 | Environment | Approach |
 |-------------|----------|
-| **Development** | Separate n8n instance, test DB, Pinecone `dev-medspa-leads` namespace |
-| **Staging** | Separate n8n instance, staging DB, Pinecone `staging-medspa-leads` |
-| **Production** | Main n8n instance, prod DB, Pinecone `medspa-leads` |
+| **Development** | Separate n8n instance, test DB, Pinecone `dev-glow-aesthetics` namespace |
+| **Staging** | Separate n8n instance, staging DB, Pinecone `staging-glow-aesthetics` |
+| **Production** | Main n8n instance, prod DB, Pinecone `glow-aesthetics` |
 
 ### Environment Variables (per n8n instance)
 ```bash
@@ -333,7 +333,7 @@ POSTGRES_PASSWORD=...
 
 # Pinecone
 PINECONE_INDEX=ai-agents-course
-PINECONE_NAMESPACE=medspa-leads  # or dev-/staging-
+PINECONE_NAMESPACE=glow-aesthetics  # or dev-/staging-
 PINECONE_API_KEY=...
 
 # OpenRouter
@@ -402,7 +402,7 @@ OPENROUTER_API_KEY=...
 |----------|------------|-----------------|
 | **Orchestration** | n8n | Self-hosted / Cloud |
 | **Database** | PostgreSQL | 14+ (jsonb, gen_random_uuid) |
-| **Vector Store** | Pinecone | Serverless, namespace `medspa-leads` |
+| **Vector Store** | Pinecone | Serverless, namespace `glow-aesthetics` |
 | **LLM Gateway** | OpenRouter | Unified API for multiple models |
 | **Classification Model** | Jev (typesafe/jev-1.14) | Structured output: noul, choice |
 | **Generation Model** | Nemotron 3.5 Ultra | Via OpenRouter, free tier |
