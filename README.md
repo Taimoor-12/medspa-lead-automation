@@ -251,6 +251,20 @@ GitHub Actions runs this on every push (see `.github/workflows/validate.yml`).
 
 ---
 
+## 🔄 Syncing With n8n
+
+Workflows are edited in the n8n canvas and versioned here. Two scripts keep them in sync:
+
+```bash
+npm run pull   # n8n → repo: sanitizes credential IDs to {{ CREDENTIAL_* }} placeholders
+npm run push   # repo → n8n: resolves placeholders back to real credential IDs
+```
+
+Day-to-day loop: edit in n8n → `npm run pull` → `git diff` → commit → push.
+See [docs/syncing-workflows.md](docs/syncing-workflows.md) for setup and details.
+
+---
+
 ## 📄 License
 
 MIT License — see [LICENSE](LICENSE) for details.

@@ -5,7 +5,9 @@
   "private": true,
   "scripts": {
     "validate": "node scripts/validate-workflows.js",
-    "validate:watch": "nodemon scripts/validate-workflows.js"
+    "validate:watch": "nodemon scripts/validate-workflows.js",
+    "pull": "node scripts/pull-workflows.js",
+    "push": "node scripts/push-workflows.js"
   },
   "keywords": [
     "n8n",

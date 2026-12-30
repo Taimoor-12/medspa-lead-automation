@@ -28,6 +28,7 @@ Thumbs.db
 .n8n/
 n8n-data/
 workflows/*.backup.json
+.n8n-credential-ids.json
 
 # Logs
 logs/
