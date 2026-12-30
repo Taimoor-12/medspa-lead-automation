@@ -5,11 +5,22 @@
       "parameters": {
         "workflowInputs": {
           "values": [
-            { "name": "lead_id" },
-            { "name": "inquiry" },
-            { "name": "conversation_history", "type": "array" },
-            { "name": "gmail_message_id" },
-            { "name": "gmail_thread_id" }
+            {
+              "name": "lead_id"
+            },
+            {
+              "name": "inquiry"
+            },
+            {
+              "name": "conversation_history",
+              "type": "array"
+            },
+            {
+              "name": "gmail_message_id"
+            },
+            {
+              "name": "gmail_thread_id"
+            }
           ]
         }
       },
@@ -17,7 +28,10 @@
       "name": "When Executed by Another Workflow",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.2,
-      "position": [0, 80]
+      "position": [
+        0,
+        80
+      ]
     },
     {
       "parameters": {
@@ -28,19 +42,27 @@
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            { "name": "Content-Type", "value": "application/json" }
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{\n  JSON.stringify({\n    model: \"typesafe/jev-1.14\",\n    state: \"Med spa lead inquiry classification.\\nInquiry: \" + $json.inquiry + \"\\nConversation history: \" + JSON.stringify($json.conversation_history),\n    questions: {\n      needs_human_review: {\n        type: \"noul\",\n        instructions: \"Determine whether the customer's actual intent requires human intervention or can be handled through an automated informational response. Consider the current inquiry and the entire conversation history. Classify based on the customer's requested outcome, not merely the keywords or topics mentioned.\",\n        criteria: {\n          true: \"Human intervention is required when the customer requests an action, personalized decision, professional assessment, or human assistance. Examples include booking, rescheduling, or cancelling appointments; checking or confirming appointment availability; requesting personalized treatment recommendations or suitability assessments; seeking medical advice, diagnosis, or assessment; reporting adverse reactions or medical concerns; making complaints or refund requests; raising legal threats; explicitly requesting to speak with a human; or requesting any other action requiring staff involvement. All appointment-related actions must be escalated to a human, regardless of the availability of booking technology or integrations.\",\n          false: \"The customer requests general factual information or an explanation that can be answered using the business's approved knowledge base. Examples include treatment descriptions, general treatment pricing, services offered, opening and closing hours, business location, documented promotions, general preparation and aftercare instructions, appointment policies, booking procedures, and frequently asked questions. Questions such as 'How do I book an appointment?' or 'What is your cancellation policy?' are informational and must remain automated. Do not escalate merely because the customer mentions appointments, treatments, medical procedures, or pricing.\"\n        }\n      },\n      escalation_category: {\n        type: \"choice\",\n        instructions: \"Identify the primary reason for human intervention based on the customer's actual intent and conversation history. Select exactly one category. Distinguish between asking for information about an action and actually requesting that action. If the customer is only asking how to do something, and does not request staff assistance or execution of the action, select none. Always select none when needs_human_review is false.\",\n        criteria: {\n          appointment_request: \"The customer actually wants staff to book, reschedule, cancel, or check appointment availability on their behalf. This does NOT include asking how to book an appointment, asking about booking procedures, or asking about appointment policies.\",\n          medical_concern: \"The customer needs medical advice, a personalized treatment suitability assessment, or reports an adverse reaction or medical concern.\",\n          complaint: \"The customer expresses dissatisfaction, makes a complaint, or raises a service-related issue.\",\n          refund_request: \"The customer requests a refund or raises a payment dispute.\",\n          human_requested: \"The customer explicitly requests to speak with a human or staff member.\",\n          other: \"Human intervention is required for a reason that does not fit any other category, including legal threats or other staff-dependent actions.\",\n          none: \"The customer is requesting general information, explanations, instructions, or answers that can be handled automatically. This includes asking how to book an appointment, asking about cancellation policies, treatment pricing, opening hours, and other frequently asked questions. Always select none whenever needs_human_review is false.\"\n        }\n      },\n      followup_eligible: {\n        type: \"noul\",\n        instructions: \"Determine whether the customer represents a genuine, unresolved sales opportunity that would benefit from a proactive follow-up after receiving the automated response. Consider both the current inquiry and the entire conversation history. Evaluate the customer's actual purchase intent and stage in the decision-making process, rather than simply whether they mentioned a treatment or asked a question. Follow-up eligibility is independent of whether the AI can answer the inquiry, but must never override the human escalation decision.\",\n        criteria: {\n          true: \"The customer demonstrates an intention or meaningful willingness to explore receiving a treatment or service from the business. There must be evidence that they are considering the business's services as a potential solution, rather than merely seeking information about available treatments. Expressing a personal concern or asking which treatments are available does not, by itself, establish purchase intent. This includes early-stage interest, exploring possible solutions, considering treatments, comparing options, or expressing uncertainty before making a decision. The customer does not need to explicitly state purchase intent or readiness to book. There must be a plausible opportunity for the business to help them progress toward becoming a customer.\",\n          false: \"The customer is seeking general information, asking questions out of curiosity, or requesting factual details without demonstrating personal interest in pursuing a service. This includes general questions about pricing, opening hours, location, available treatments, promotions, and business policies. Also select false when the customer has already completed the relevant next step, has decided against proceeding, has opted out of communications, or has requested no further contact. ALWAYS select false whenever needs_human_review is true.\"\n        }\n      }\n    }\n  })\n}}",
-        "options": { "response": {} }
+        "jsonBody": "={{\n  JSON.stringify({\n    model: \"typesafe/jev-1.14\",\n    state: \"Med spa lead inquiry classification.\\nInquiry: \" + $json.inquiry + \"\\nConversation history: \" + JSON.stringify($json.conversation_history),\n    questions: {\n      needs_human_review: {\n        type: \"noul\",\n        instructions: \"Determine whether the customer's actual intent requires human intervention or can be handled through an automated informational response. Consider the current inquiry and the entire conversation history. Classify based on the customer's requested outcome, not merely the keywords or topics mentioned.\",\n        criteria: {\n          true: \"Human intervention is required when the customer requests an action, personalized decision, professional assessment, or human assistance. Examples include booking, rescheduling, or cancelling appointments; checking or confirming appointment availability; requesting personalized treatment recommendations or suitability assessments; seeking medical advice, diagnosis, or assessment; reporting adverse reactions or medical concerns; making complaints or refund requests; raising legal threats; explicitly requesting to speak with a human; or requesting any other action requiring staff involvement. All appointment-related actions must be escalated to a human, regardless of the availability of booking technology or integrations.\",\n          false: \"The customer requests general factual information or an explanation that can be answered using the business's approved knowledge base. Examples include treatment descriptions, general treatment pricing, services offered, opening and closing hours, business location, documented promotions, general preparation and aftercare instructions, appointment policies, booking procedures, and frequently asked questions. Questions such as 'How do I book an appointment?' or 'What is your cancellation policy?' are informational and must remain automated. Do not escalate merely because the customer mentions appointments, treatments, medical procedures, or pricing.\"\n        }\n      },\n\n      escalation_category: {\n        type: \"choice\",\n        instructions: \"Identify the primary reason for human intervention based on the customer's actual intent and conversation history. Select exactly one category. Distinguish between asking for information about an action and actually requesting that action. If the customer is only asking how to do something, and does not request staff assistance or execution of the action, select none. Always select none when needs_human_review is false.\",\n        criteria: {\n          appointment_request: \"The customer actually wants staff to book, reschedule, cancel, or check appointment availability on their behalf. This does NOT include asking how to book an appointment, asking about booking procedures, or asking about appointment policies.\",\n          medical_concern: \"The customer needs medical advice, a personalized treatment suitability assessment, or reports an adverse reaction or medical concern.\",\n          complaint: \"The customer expresses dissatisfaction, makes a complaint, or raises a service-related issue.\",\n          refund_request: \"The customer requests a refund or raises a payment dispute.\",\n          human_requested: \"The customer explicitly requests to speak with a human or staff member.\",\n          other: \"Human intervention is required for a reason that does not fit any other category, including legal threats or other staff-dependent actions.\",\n          none: \"The customer is requesting general information, explanations, instructions, or answers that can be handled automatically. This includes asking how to book an appointment, asking about cancellation policies, treatment pricing, opening hours, and other frequently asked questions. Always select none whenever needs_human_review is false.\"\n        }\n      },\n\n      followup_eligible: {\n        type: \"noul\",\n        instructions: \"Determine whether the customer represents a genuine, unresolved sales opportunity that would benefit from a proactive follow-up after receiving the automated response. Consider both the current inquiry and the entire conversation history. Evaluate the customer's actual purchase intent and stage in the decision-making process, rather than simply whether they mentioned a treatment or asked a question. Follow-up eligibility is independent of whether the AI can answer the inquiry, but must never override the human escalation decision.\",\n        criteria: {\n          true: \"The customer demonstrates an intention or meaningful willingness to explore receiving a treatment or service from the business. There must be evidence that they are considering the business's services as a potential solution, rather than merely seeking information about available treatments. Expressing a personal concern or asking which treatments are available does not, by itself, establish purchase intent. This includes early-stage interest, exploring possible solutions, considering treatments, comparing options, or expressing uncertainty before making a decision. The customer does not need to explicitly state purchase intent or readiness to book. There must be a plausible opportunity for the business to help them progress toward becoming a customer.\",\n          false: \"The customer is seeking general information, asking questions out of curiosity, or requesting factual details without demonstrating personal interest in pursuing a service. This includes general questions about pricing, opening hours, location, available treatments, promotions, and business policies. Also select false when the customer has already completed the relevant next step, has decided against proceeding, has opted out of communications, or has requested no further contact. ALWAYS select false whenever needs_human_review is true.\"\n        }\n      }\n    }\n  })\n}}",
+        "options": {
+          "response": {}
+        }
       },
       "id": "0a0da5cb-bfde-4619-8423-4b28ccb6ee2f",
       "name": "Jev Classification (OpenRouter)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
-      "position": [224, 160],
+      "position": [
+        224,
+        160
+      ],
       "credentials": {
         "openRouterApi": {
           "id": "{{ CREDENTIAL_OPENROUTER }}",
@@ -84,7 +106,10 @@
       "name": "Format Output",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [672, 80]
+      "position": [
+        672,
+        80
+      ]
     },
     {
       "parameters": {
@@ -107,16 +132,90 @@
             "gmail_thread_id": "={{ $('Get lead data').item.json.gmail_thread_id ?? '' }}",
             "gmail_message_id": "={{ $('When Executed by Another Workflow').item.json.gmail_message_id ?? '' }}"
           },
-          "matchingColumns": ["lead_id"],
+          "matchingColumns": [
+            "lead_id"
+          ],
           "schema": [
-            { "id": "name", "displayName": "name", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "string", "removed": false },
-            { "id": "email", "displayName": "email", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "string", "removed": false },
-            { "id": "initial_inquiry", "displayName": "initial_inquiry", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "string", "removed": false },
-            { "id": "conversation_history", "displayName": "conversation_history", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "array", "removed": false },
-            { "id": "lead_id", "displayName": "lead_id", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "string", "removed": false },
-            { "id": "followup_eligible", "displayName": "followup_eligible", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "boolean", "removed": false },
-            { "id": "gmail_message_id", "displayName": "gmail_message_id", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "string", "removed": false },
-            { "id": "gmail_thread_id", "displayName": "gmail_thread_id", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "string", "removed": false }
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "initial_inquiry",
+              "displayName": "initial_inquiry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "conversation_history",
+              "displayName": "conversation_history",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array",
+              "removed": false
+            },
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "followup_eligible",
+              "displayName": "followup_eligible",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean",
+              "removed": false
+            },
+            {
+              "id": "gmail_message_id",
+              "displayName": "gmail_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "gmail_thread_id",
+              "displayName": "gmail_thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
           ],
           "attemptToConvertTypes": false,
           "convertFieldsToString": true
@@ -125,7 +224,10 @@
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
-      "position": [1440, -32],
+      "position": [
+        1440,
+        -32
+      ],
       "id": "f566fcfe-1378-407d-b629-6f8f3e601e82",
       "name": "Call 'MedSpa Lead Respond with RAG'"
     },
@@ -137,7 +239,10 @@
       },
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
-      "position": [448, 80],
+      "position": [
+        448,
+        80
+      ],
       "id": "1e689ea7-0fa5-4020-95b7-ed35c43fc095",
       "name": "Merge"
     },
@@ -155,7 +260,10 @@
               "id": "094544e5-53f1-482f-842d-f521f790bc2e",
               "leftValue": "={{ $('Format Output').item.json.needs_human }}",
               "rightValue": false,
-              "operator": { "type": "boolean", "operation": "equals" }
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
             }
           ],
           "combinator": "and"
@@ -164,7 +272,10 @@
       },
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
-      "position": [1056, 128],
+      "position": [
+        1056,
+        128
+      ],
       "id": "c921bf7e-f755-4c41-9eab-09e45c35eac1",
       "name": "Can AI Handle?"
     },
@@ -172,11 +283,16 @@
       "parameters": {
         "operation": "executeQuery",
         "query": "SELECT * FROM leads\nWHERE lead_id = $1",
-        "options": { "queryReplacement": "={{ $json.lead_id }}" }
+        "options": {
+          "queryReplacement": "={{ $json.lead_id }}"
+        }
       },
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.7,
-      "position": [896, -32],
+      "position": [
+        896,
+        -32
+      ],
       "id": "fe165b1e-62c1-4ed7-aa81-955e427613a7",
       "name": "Get lead data",
       "credentials": {
@@ -208,13 +324,74 @@
           },
           "matchingColumns": [],
           "schema": [
-            { "id": "lead_id", "displayName": "lead_id", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "string", "removed": false },
-            { "id": "email", "displayName": "email", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "string", "removed": false },
-            { "id": "name", "displayName": "name", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "string", "removed": false },
-            { "id": "phone", "displayName": "phone", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "string", "removed": false },
-            { "id": "inquiry", "displayName": "inquiry", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "type": "string", "removed": false },
-            { "id": "conversation_history", "displayName": "conversation_history", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "removed": false },
-            { "id": "escalation_category", "displayName": "escalation_category", "required": false, "defaultMatch": false, "display": true, "canBeUsedToMatch": true, "removed": false }
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "inquiry",
+              "displayName": "inquiry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "conversation_history",
+              "displayName": "conversation_history",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "escalation_category",
+              "displayName": "escalation_category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
           ],
           "attemptToConvertTypes": false,
           "convertFieldsToString": true
@@ -223,7 +400,10 @@
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
-      "position": [1440, 320],
+      "position": [
+        1440,
+        320
+      ],
       "id": "ffd81c77-c67a-4402-b270-e928f118f61e",
       "name": "Call 'Escalate MedSpa Lead to Human'"
     },
@@ -243,32 +423,103 @@
       },
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
-      "position": [1216, 0],
+      "position": [
+        1216,
+        0
+      ],
       "id": "b1274bc9-1fb5-45d6-8a36-7d2ce3ad11a9",
       "name": "Should we followup?"
     }
   ],
   "connections": {
     "When Executed by Another Workflow": {
-      "main": [[{ "node": "Jev Classification (OpenRouter)", "type": "main", "index": 0 }, { "node": "Merge", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Jev Classification (OpenRouter)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Jev Classification (OpenRouter)": {
-      "main": [[{ "node": "Merge", "type": "main", "index": 1 }]]
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
     },
     "Format Output": {
-      "main": [[{ "node": "Get lead data", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Get lead data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Merge": {
-      "main": [[{ "node": "Format Output", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Format Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Can AI Handle?": {
-      "main": [[{ "node": "Should we followup?", "type": "main", "index": 0 }], [{ "node": "Call 'Escalate MedSpa Lead to Human'", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Should we followup?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call 'Escalate MedSpa Lead to Human'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Get lead data": {
-      "main": [[{ "node": "Can AI Handle?", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Can AI Handle?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Should we followup?": {
-      "main": [[{ "node": "Call 'MedSpa Lead Respond with RAG'", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Call 'MedSpa Lead Respond with RAG'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -276,6 +527,7 @@
     "availableInMCP": true,
     "binaryMode": "separate"
   },
+  "nodeGroups": [],
   "meta": {
     "aiBuilderAssisted": true,
     "builderVariant": "mcp",

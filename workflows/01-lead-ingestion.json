@@ -10,7 +10,10 @@
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
-      "position": [0, -16],
+      "position": [
+        0,
+        -16
+      ],
       "id": "9851a3b4-6549-4f43-be24-cb3784688eb7",
       "name": "Webhook",
       "webhookId": "5c91f549-c7f2-4214-a9f9-ac425c5aae55"
@@ -19,15 +22,8 @@
       "parameters": {
         "method": "POST",
         "url": "https://api.groq.com/openai/v1/chat/completions",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "=Bearer {{ $credentials.groqApiKey }}"
-            }
-          ]
-        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={\n  \"model\": \"meta-llama/llama-prompt-guard-2-86m\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify($json.body).toJsonString() }}\n    }\n  ]\n}",
@@ -35,13 +31,16 @@
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
-      "position": [224, -16],
+      "position": [
+        224,
+        -16
+      ],
       "id": "74bf0e36-2369-424d-9945-2bb5f8d93864",
       "name": "Prompt Guard",
       "credentials": {
-        "httpHeaderAuth": {
-          "id": "{{ CREDENTIAL_GROQ_API }}",
-          "name": "Groq API"
+        "httpBearerAuth": {
+          "id": "{{ CREDENTIAL_GROQ_API_KEY }}",
+          "name": "GROQ_API_KEY"
         }
       }
     },
@@ -71,7 +70,10 @@
       },
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.3,
-      "position": [432, -16],
+      "position": [
+        432,
+        -16
+      ],
       "id": "5313895b-884c-41fb-ad0f-10b3fa8c8457",
       "name": "Filter out prompt injection attempt"
     },
@@ -115,7 +117,10 @@
       },
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
-      "position": [656, -16],
+      "position": [
+        656,
+        -16
+      ],
       "id": "f36641bb-c66d-4ffa-891a-6000e93bd618",
       "name": "Normalize Payload"
     },
@@ -129,7 +134,10 @@
       },
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.7,
-      "position": [880, -16],
+      "position": [
+        880,
+        -16
+      ],
       "id": "43d0d35e-3fdb-4edf-9acc-53cb54f37948",
       "name": "Execute a SQL query",
       "credentials": {
@@ -186,6 +194,26 @@
               "canBeUsedToMatch": true,
               "type": "array",
               "removed": false
+            },
+            {
+              "id": "gmail_message_id",
+              "displayName": "gmail_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "gmail_thread_id",
+              "displayName": "gmail_thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
             }
           ],
           "attemptToConvertTypes": false,
@@ -195,26 +223,69 @@
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
-      "position": [1104, -16],
+      "position": [
+        1104,
+        -16
+      ],
       "id": "f51efbb7-5095-4678-9581-7f88493659aa",
       "name": "Call 'Classify MedSpa Lead Inquiry'"
     }
   ],
   "connections": {
     "Webhook": {
-      "main": [[{ "node": "Prompt Guard", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Prompt Guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Prompt Guard": {
-      "main": [[{ "node": "Filter out prompt injection attempt", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Filter out prompt injection attempt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Filter out prompt injection attempt": {
-      "main": [[{ "node": "Normalize Payload", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Normalize Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Normalize Payload": {
-      "main": [[{ "node": "Execute a SQL query", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Execute a SQL query": {
-      "main": [[{ "node": "Call 'Classify MedSpa Lead Inquiry'", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Call 'Classify MedSpa Lead Inquiry'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -222,6 +293,7 @@
     "binaryMode": "separate",
     "availableInMCP": true
   },
+  "nodeGroups": [],
   "meta": {
     "templateCredsSetupCompleted": true
   }
